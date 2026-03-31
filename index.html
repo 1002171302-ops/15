@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عجلة مخازن القوة - نهاية الفصل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        #wheel-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 20px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            transition: transform 4s cubic-bezier(0.15, 0, 0.15, 1);
+        }
+
+        #pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            z-index: 10;
+            filter: drop-shadow(0 2px 5px rgba(0,0,0,0.3));
+        }
+
+        .spin-button {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: white;
+            background: #4a90e2;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.4);
+        }
+
+        .spin-button:hover {
+            background: #357abd;
+            transform: translateY(-2px);
+        }
+
+        .spin-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        #result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+            animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="text-center mb-8 px-4">
+        <h1 class="text-3xl font-bold text-gray-800 mb-2">لعبة مخازن القوة 🎡</h1>
+        <p class="text-gray-600">نهاية الفصل الدراسي - صف الحادي عشر</p>
+    </div>
+
+    <div id="wheel-container">
+        <svg id="pointer" viewBox="0 0 100 100">
+            <polygon points="20,0 80,0 50,40" fill="#e74c3c" />
+        </svg>
+        <canvas id="wheel"></canvas>
+    </div>
+
+    <button id="spinBtn" class="spin-button">اضغط لتدوير العجلة!</button>
+
+    <!-- Modal for Result -->
+    <div id="result-modal">
+        <div class="modal-content">
+            <div class="text-5xl mb-4">🌟</div>
+            <h2 id="result-text" class="text-2xl font-bold text-blue-600 mb-6 leading-relaxed"></h2>
+            <button onclick="closeModal()" class="bg-gray-800 text-white px-6 py-2 rounded-full hover:bg-gray-700">العودة للعبة</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            "صفة إيجابيّة برزت لديّ مؤخراً",
+            "شخص أودّ أن أشكره هذه الفترة؟",
+            "لحظة أودّ العودة إليها.. ولماذا؟",
+            "أمر منحني القوة وواظبت عليه",
+            "أنا وأهلي فخورون بي لأنني..",
+            "لماذا/لمن سأشتاق في المدرسة بالعطلة؟",
+            "أمر فاجأني بنفسي مؤخراً",
+            "ماذا أرجو لنفسي خلال العطلة؟",
+            "أغنية رافقتني وبعثت التفاؤل بي",
+            "فكرة سآخذها معي لبقية الطريق",
+            "لحظة شعرت فيها بالانتماء للصف",
+            "شخص كان قدوة لي هذا الفصل",
+            "موهبة تمكّنت من تطويرها",
+            "كيف سأحافظ على التواصل في العطلة؟",
+            "شيء تعلمته بشكل مختلف مؤخراً",
+            "إنجاز أستحق عليه علامة 100"
+        ];
+
+        const colors = [
+            "#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", 
+            "#9BF6FF", "#A0C4FF", "#BDB2FF", "#FFC6FF",
+            "#FFADAD", "#FFD6A5", "#FDFFB6", "#CAFFBF", 
+            "#9BF6FF", "#A0C4FF", "#BDB2FF", "#FFC6FF"
+        ];
+
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const resultModal = document.getElementById('result-modal');
+        const resultText = document.getElementById('result-text');
+
+        let startAngle = 0;
+        const arc = Math.PI / (questions.length / 2);
+        let spinTimeout = null;
+
+        function drawWheel() {
+            canvas.width = 800;
+            canvas.height = 800;
+            const centerX = 400;
+            const centerY = 400;
+            const radius = 380;
+
+            questions.forEach((question, i) => {
+                const angle = startAngle + i * arc;
+                ctx.fillStyle = colors[i];
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, angle, angle + arc, false);
+                ctx.lineTo(centerX, centerY);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.save();
+                ctx.fillStyle = "#333";
+                ctx.translate(centerX + Math.cos(angle + arc / 2) * radius * 0.6, 
+                              centerY + Math.sin(angle + arc / 2) * radius * 0.6);
+                ctx.rotate(angle + arc / 2 + Math.PI / 2);
+                
+                const text = question.length > 20 ? question.substring(0, 17) + "..." : question;
+                ctx.font = "bold 22px Tajawal";
+                ctx.textAlign = "center";
+                ctx.fillText(text, 0, 0);
+                ctx.restore();
+            });
+        }
+
+        let rotation = 0;
+        spinBtn.addEventListener('click', () => {
+            spinBtn.disabled = true;
+            const extraDegrees = Math.floor(Math.random() * 360) + 1440; // 4 full spins + random
+            rotation += extraDegrees;
+            canvas.style.transform = `rotate(${rotation}deg)`;
+
+            setTimeout(() => {
+                const actualRotation = rotation % 360;
+                // Calculations for which slice is at the top
+                const sliceDegree = 360 / questions.length;
+                // Offset by 90 deg because 0 is at 3 o'clock but pointer is at 12
+                const winningIndex = Math.floor(((360 - actualRotation + 270) % 360) / sliceDegree);
+                
+                showResult(questions[winningIndex]);
+                spinBtn.disabled = false;
+            }, 4000);
+        });
+
+        function showResult(text) {
+            resultText.innerText = text;
+            resultModal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            resultModal.style.display = 'none';
+        }
+
+        drawWheel();
+    </script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
